@@ -1,10 +1,33 @@
 .custom-big-carousel {
+  .custom-big-carousel-image.is-desktop {
+    display: none;
+  }
+
+  .custom-big-carousel-image.is-mobile {
+    display: block;
+  }
+
   .custom-big-carousel-content {
-    padding: 2em 1em;
+    padding: 2em 1em 3.5em;
+  }
+
+  .custom-big-carousel-controls {
+    bottom: 0.75em;
+    gap: 0.5em;
   }
 
   .custom-big-carousel-next,
   .custom-big-carousel-prev {
-    display: none !important;
+    display: none;
   }
+  .custom-big-carousel-nav{
+    padding:9px 19px;
+  }
+  .custom-big-carousel-nav-item{
+    width: 6px;
+    height: 6px;
+  }
+   .custom-big-carousel-nav-item.tns-nav-active{
+    width: 46px;
+   }
 }
