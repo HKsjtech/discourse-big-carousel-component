@@ -4,6 +4,7 @@ import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { tracked } from "@glimmer/tracking";
 import { trustHTML } from "@ember/template";
+import { and, or } from "truth-helpers";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
 import { getOwner } from "@ember/application";
@@ -15,9 +16,6 @@ import avatar from "discourse/helpers/avatar";
 import dIcon from "discourse/helpers/d-icon";
 
 const PROGRESS_MS = 5000;
-
-const and = (...values) => values.every(Boolean);
-const or = (...values) => values.some(Boolean);
 
 export default class BigCarousel extends Component {
   @service router;
@@ -31,6 +29,14 @@ export default class BigCarousel extends Component {
 
   get appEvents() {
     return getOwner(this).lookup("service:app-events");
+  }
+
+  bgColorStyle(slide) {
+    return `background-color:${slide.slide_bg_color};`;
+  }
+
+  backgroundStyle(slide) {
+    return `background:${slide.text_bg};`;
   }
 
   get bigSlides() {
@@ -184,15 +190,15 @@ export default class BigCarousel extends Component {
     {{#if this.shouldDisplay}}
       <div
         class="custom-big-carousel"
-        {{did-insert this.setupSlider}}
-        {{will-destroy this.teardownSlider}}
+        {{didInsert this.setupSlider}}
+        {{willDestroy this.teardownSlider}}
       >
         <div class="custom-big-carousel-slides">
           {{#each this.bigStaticSlides as |bs|}}
             <a
               href={{bs.link}}
               class="custom-big-carousel-slide {{if (or bs.image_url bs.mobile_image_url) "has-image"}}"
-              style={{trustHTML (concat "background-color:" bs.slide_bg_color ";")}}
+              style={{trustHTML (this.bgColorStyle bs)}}
             >
               {{#if bs.image_url}}
                 <img
@@ -212,7 +218,7 @@ export default class BigCarousel extends Component {
                 <div class="custom-big-carousel-outer-wrap wrap">
                   <div
                     class="custom-big-carousel-inner-wrap"
-                    style={{trustHTML (concat "background:" bs.text_bg)}}
+                    style={{trustHTML (this.backgroundStyle bs)}}
                   >
                     <div class="custom-big-carousel-main-content">
                       <h2>
@@ -239,7 +245,7 @@ export default class BigCarousel extends Component {
             <a
               href="/u/{{bs.link}}"
               class="custom-big-carousel-slide user-slide {{if (or bs.image_url bs.mobile_image_url) "has-image"}}"
-              style={{trustHTML (concat "background-color:" bs.slide_bg_color ";")}}
+              style={{trustHTML (this.bgColorStyle bs)}}
             >
               {{#if bs.image_url}}
                 <img
@@ -262,7 +268,7 @@ export default class BigCarousel extends Component {
                       <h4>
                         {{bs.headline}}
                       </h4>
-                      <div style={{trustHTML (concat "background:" bs.text_bg)}}>
+                      <div style={{trustHTML (this.backgroundStyle bs)}}>
                         <h3>
                           <span>
                             {{avatar bs.user_info.user imageSize="huge"}}

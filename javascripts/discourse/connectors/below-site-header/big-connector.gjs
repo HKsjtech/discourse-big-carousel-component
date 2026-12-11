@@ -1,7 +1,10 @@
+import { eq } from "truth-helpers";
 import BigCarousel from "../../components/big-carousel";
 
-<template>
+const BelowSiteHeaderConnector = <template>
   {{#if (eq settings.plugin_outlet "below-site-header")}}
     <BigCarousel />
   {{/if}}
-</template>
+</template>;
+
+export default BelowSiteHeaderConnector;

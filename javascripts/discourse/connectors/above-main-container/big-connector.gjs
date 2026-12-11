@@ -1,7 +1,10 @@
+import { eq } from "truth-helpers";
 import BigCarousel from "../../components/big-carousel";
 
-<template>
+const AboveMainContainerConnector = <template>
   {{#if (eq settings.plugin_outlet "above-main-container")}}
     <BigCarousel />
   {{/if}}
-</template>
+</template>;
+
+export default AboveMainContainerConnector;
