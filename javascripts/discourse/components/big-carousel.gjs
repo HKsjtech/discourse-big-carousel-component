@@ -2,6 +2,7 @@
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import { next } from "@ember/runloop";
 import { tracked } from "@glimmer/tracking";
 import { trustHTML } from "@ember/template";
 import { and, or } from "truth-helpers";
@@ -96,6 +97,12 @@ export default class BigCarousel extends Component {
       this.element.removeEventListener("click", this._handleClick);
     }
 
+    if (this._slider) {
+      this._slider.destroy();
+      this._slider = null;
+    }
+    this._imageRefreshHandler = null;
+
     this._handleClick = null;
     this.element = null;
   }
@@ -151,7 +158,15 @@ export default class BigCarousel extends Component {
 
         return loadScript(settings.theme_uploads_local.tiny_slider);
       })
-      .then(() => {
+      .then(
+        () =>
+          // Wait until the newly tracked slides have been rendered into the DOM
+          // before tiny-slider measures/initialises, otherwise it sees an empty
+          // container and leaves every slide stacked vertically.
+          new Promise((resolve) => next(resolve))
+      )
+      .then(() => this._waitForImages())
+      .then(async () => {
         const root =
           this.element?.querySelector?.(".custom-big-carousel") || this.element;
         if (!root) {
@@ -160,17 +175,42 @@ export default class BigCarousel extends Component {
 
         root.style.setProperty("--big-carousel-progress", `${PROGRESS_MS}ms`);
 
+        const container = root.querySelector(".custom-big-carousel-slides");
+        if (!container) {
+          return;
+        }
+
+        // Don't initialise until there is something to slide.
+        const slideCount = await this._waitForSlides(container);
+        if (slideCount <= 1) {
+          return;
+        }
+
         const slider = tns({
-          container: ".custom-big-carousel-slides",
+          container,
           items: 1,
           controls: true,
           autoHeight: true,
           autoplay: settings.big_carousel_autoplay,
           autoplayTimeout: PROGRESS_MS,
           speed: settings.big_carousel_speed,
-          prevButton: ".custom-big-carousel-prev",
-          nextButton: ".custom-big-carousel-next",
-          navContainer: ".custom-big-carousel-nav",
+          prevButton: root.querySelector(".custom-big-carousel-prev"),
+          nextButton: root.querySelector(".custom-big-carousel-next"),
+          navContainer: root.querySelector(".custom-big-carousel-nav"),
+        });
+
+        this._slider = slider;
+
+        // Images may still be loading; recompute the autoHeight of each slide
+        // once they are ready so shorter slides aren't misaligned.
+        this._imageRefreshHandler = () => slider.refresh();
+        root.querySelectorAll(".custom-big-carousel-image").forEach((img) => {
+          if (img.complete) {
+            return;
+          }
+          img.addEventListener("load", this._imageRefreshHandler, {
+            once: true,
+          });
         });
 
         if (settings.big_carousel_autoplay && slider?.events) {
@@ -184,6 +224,53 @@ export default class BigCarousel extends Component {
         this._initializing = false;
         this.isLoading = false;
       });
+  }
+
+  _waitForSlides(container) {
+    return new Promise((resolve) => {
+      let attempts = 0;
+      const check = () => {
+        const count = container.querySelectorAll(
+          ".custom-big-carousel-slide"
+        ).length;
+        if (count > 1 || attempts >= 30) {
+          resolve(count);
+          return;
+        }
+        attempts++;
+        next(() => setTimeout(check, 30));
+      };
+      check();
+    });
+  }
+
+  _waitForImages() {
+    if (!this.element) {
+      return Promise.resolve();
+    }
+
+    const images = [
+      ...this.element.querySelectorAll(".custom-big-carousel-image"),
+    ].filter((img) => !img.complete);
+
+    if (images.length === 0) {
+      return Promise.resolve();
+    }
+
+    return Promise.all(
+      images.map(
+        (img) =>
+          new Promise((resolve) => {
+            const done = () => {
+              img.removeEventListener("load", done);
+              img.removeEventListener("error", done);
+              resolve();
+            };
+            img.addEventListener("load", done);
+            img.addEventListener("error", done);
+          })
+      )
+    );
   }
 
   <template>
