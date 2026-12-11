@@ -19,15 +19,17 @@ export default Component.extend({
     if (this.shouldDisplay && this.bigSlides.length > 1) {
       // set up static populated slides
 
-      const bigStaticSlides = this.bigSlides.filterBy("slide_type", "slide");
-      const staticSlides = Promise.all(
-        this.bigSlides.filterBy("slide_type", "slide")
+      const bigStaticSlides = this.bigSlides.filter(
+        (slide) => slide.slide_type === "slide"
       );
+      const staticSlides = Promise.all(bigStaticSlides);
 
       let bigUserSlides = [];
 
       // get user info
-      const userSlides = this.bigSlides.filterBy("slide_type", "user");
+      const userSlides = this.bigSlides.filter(
+        (slide) => slide.slide_type === "user"
+      );
       let userSetup = Promise.all(
         userSlides.map((slide) => {
           return ajax(`/u/${slide.link}.json`).then((result) => {
